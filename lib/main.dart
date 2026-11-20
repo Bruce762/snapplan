@@ -1,0 +1,57 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'device_services.dart';
+import 'home.dart';
+import 'items.dart';
+import 'settings.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final prefs = AppPreferences(await SharedPreferences.getInstance());
+  runApp(MyApp(store: ItemStore(), prefs: prefs, device: DeviceServices()));
+}
+
+class MyApp extends StatelessWidget {
+  const MyApp({
+    super.key,
+    required this.store,
+    required this.prefs,
+    required this.device,
+  });
+  final ItemStore store;
+  final AppPreferences prefs;
+  final DeviceServices device;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: prefs,
+    builder: (context, _) => MaterialApp(
+      title: 'SnapPlan',
+      debugShowCheckedModeBanner: false,
+      locale: const Locale('zh', 'TW'),
+      supportedLocales: const [Locale('zh', 'TW')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      theme: ThemeData(colorSchemeSeed: prefs.color.seed, useMaterial3: true),
+      darkTheme: ThemeData(
+        colorSchemeSeed: prefs.color.seed,
+        brightness: Brightness.dark,
+        useMaterial3: true,
+      ),
+      builder: (context, child) {
+        final media = MediaQuery.of(context);
+        return MediaQuery(
+          data: media.copyWith(
+            textScaler: prefs.font == AppFont.medium
+                ? media.textScaler
+                : TextScaler.linear(
+                    media.textScaler.scale(16) / 16 * prefs.font.scale,
+                  ),
+          ),
+          child: child!,
+        );
+      },
+      home: SnapHome(store: store, prefs: prefs, device: device),
+    ),
+  );
+}

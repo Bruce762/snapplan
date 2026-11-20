@@ -1,0 +1,8 @@
+SnapPlan bundles the PP-OCRv6 Small ONNX models and uses portions of
+the PaddleOCR iOS and Android examples under the Apache License, Version 2.0.
+PaddleOCR source: https://github.com/PaddlePaddle/PaddleOCR/tree/dab3fe35379033fdcb2d0e9572fac0b36c9a9ebf
+Model archives: https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/
+
+The iOS integration adapts the sample's model lookup and session management to
+load the model files from Flutter assets. Its polygon offset code includes Clipper
+6.4.2 by Angus Johnson. See Clipper-LICENSE for the Boost Software License.
