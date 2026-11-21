@@ -28,7 +28,9 @@ flutter_ios_podfile_setup
 
 target 'Runner' do
   use_frameworks! :linkage => :static
-  pod 'onnxruntime-objc', '~> 1.24.0'
+  # The upstream archive host fails TLS validation. Keep both pods on the same release.
+  pod 'onnxruntime-c', :podspec => 'Podspecs/onnxruntime-c.podspec.json'
+  pod 'onnxruntime-objc', :podspec => 'Podspecs/onnxruntime-objc.podspec.json'
   pod 'OpenCV', '~> 4.3.0'
   pod 'Yams', '~> 5.0'
 

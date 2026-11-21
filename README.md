@@ -7,7 +7,7 @@
 1. 用傳輸線將 iPhone 連接 Mac，解鎖並點「信任」。若手機要求開發者模式，在「設定 → 隱私權與安全性 → 開發者模式」啟用，依系統指示重新開機。[Flutter 實機設定](https://docs.flutter.dev/platform-integration/ios/setup#set-up-an-ios-device)
 2. 用 Xcode 開啟 [Runner.xcworkspace](ios/Runner.xcworkspace)。選左側的 **Runner** 專案，再選 **TARGETS → Runner → Signing & Capabilities**，確認 Team 是自己的開發團隊或 Personal Team。若 Xcode 回報 Bundle Identifier 已被使用，改成自己的唯一識別碼。[Apple 實機執行說明](https://developer.apple.com/documentation/xcode/running-your-app-on-simulated-or-physical-devices)
 3. 在 Xcode 上方選 **Runner** 與自己的 iPhone，按 **⌘R**。要測從桌面重開、背景分享或離線使用，可在 **Product → Scheme → Edit Scheme → Run → Info** 將 Build Configuration 設為 **Release**，安裝後直接從手機桌面開啟。此專案的最低 iOS 版本是 **15.5**。
-4. 若是剛複製專案，先在 `snapplan/` 執行以下指令，產生 Flutter 與 CocoaPods 的 Xcode 設定，再開 workspace。Small 模型檔隨專案一起打包，首次安裝相依套件需要網路。
+4. 若是剛複製專案，先在 `snapplan/` 執行以下指令，產生 Flutter 與 CocoaPods 的 Xcode 設定，再開 workspace。Small 模型檔隨專案一起打包。首次安裝需要網路，CocoaPods 會依 [Podspecs](ios/Podspecs) 從 GitHub 鏡像下載 ONNX Runtime 1.24.3，並驗證 SHA-256。
 
    ```sh
    flutter pub get

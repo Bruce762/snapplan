@@ -10,28 +10,31 @@ PODS:
 
 DEPENDENCIES:
   - Flutter (from `Flutter`)
-  - onnxruntime-objc (~> 1.24.0)
+  - onnxruntime-c (from `Podspecs/onnxruntime-c.podspec.json`)
+  - onnxruntime-objc (from `Podspecs/onnxruntime-objc.podspec.json`)
   - OpenCV (~> 4.3.0)
   - Yams (~> 5.0)
 
 SPEC REPOS:
   trunk:
-    - onnxruntime-c
-    - onnxruntime-objc
     - OpenCV
     - Yams
 
 EXTERNAL SOURCES:
   Flutter:
     :path: Flutter
+  onnxruntime-c:
+    :podspec: Podspecs/onnxruntime-c.podspec.json
+  onnxruntime-objc:
+    :podspec: Podspecs/onnxruntime-objc.podspec.json
 
 SPEC CHECKSUMS:
   Flutter: 71a624a5bc0c04062bf19101d501e466baf2fb47
-  onnxruntime-c: 4a1a1a81da2087869dc9b6357f182952db2df29c
-  onnxruntime-objc: f9310465f0a284682811d071b7eb8e93f10517b8
+  onnxruntime-c: 75a2df3345ef4992a44fb565eeb61b3029f0c3c2
+  onnxruntime-objc: fd58fd4256e4a82dcb1018692b7eb87c369ae047
   OpenCV: 681e0451c1e54c5930a8922277f817ed5d5ab459
   Yams: e10dae147f517ed57ecae37c5e8681bdf8fcab65
 
-PODFILE CHECKSUM: 4c0292171e3126c3662750e8250556ad13ab925c
+PODFILE CHECKSUM: 6077f2bdb313826bffd05c6a0cc66f10c15ca986
 
 COCOAPODS: 1.16.2
