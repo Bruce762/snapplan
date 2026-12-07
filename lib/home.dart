@@ -243,101 +243,119 @@ class _SnapHomeState extends State<SnapHome> with WidgetsBindingObserver {
   Widget _dateHeader() {
     final start = _offset(_selected, 1 - _selected.weekday);
     final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8, top: 4),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 8, 14, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(
-              child: TextButton.icon(
-                icon: const Icon(Icons.calendar_month_outlined),
-                label: Text('${_selected.year} 年 ${_selected.month} 月'),
-                onPressed: () async {
-                  final day = await pickCalendarDate(context, _selected);
-                  if (mounted && day != null) _selectDate(day);
-                },
-              ),
-            ),
-            IconButton(
-              tooltip: '上一週',
-              icon: const Icon(Icons.chevron_left),
-              onPressed: () => _selectDate(_offset(_selected, -7)),
-            ),
-            IconButton(
-              tooltip: '下一週',
-              icon: const Icon(Icons.chevron_right),
-              onPressed: () => _selectDate(_offset(_selected, 7)),
-            ),
-          ],
-        ),
-        GestureDetector(
-          onHorizontalDragEnd: (drag) {
-            final speed = drag.primaryVelocity ?? 0;
-            if (speed.abs() > 80) {
-              _selectDate(_offset(_selected, speed < 0 ? 7 : -7));
-            }
-          },
-          child: Row(
-            children: [
-              for (var i = 0; i < 7; i++)
+            Row(
+              children: [
                 Expanded(
-                  child: Builder(
-                    builder: (context) {
-                      final day = _offset(start, i);
-                      final active = day == _selected;
-                      final color = active
-                          ? theme.colorScheme.onPrimaryContainer
-                          : theme.colorScheme.onSurface;
-                      return Semantics(
-                        button: true,
-                        selected: active,
-                        label: dateKey(day),
-                        onTap: () => _selectDate(day),
-                        excludeSemantics: true,
-                        child: Material(
-                          color: active
-                              ? theme.colorScheme.primaryContainer
-                              : Colors.transparent,
-                          borderRadius: BorderRadius.circular(14),
-                          child: InkWell(
-                            key: ValueKey('day-${dateKey(day)}'),
-                            borderRadius: BorderRadius.circular(14),
-                            onTap: () => _selectDate(day),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 8),
-                              child: Column(
-                                children: [
-                                  Text(
-                                    _weekdays[i],
-                                    style: theme.textTheme.labelMedium
-                                        ?.copyWith(color: color),
-                                  ),
-                                  Text(
-                                    '${day.day}',
-                                    style: theme.textTheme.titleMedium
-                                        ?.copyWith(color: color),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      );
+                  child: TextButton.icon(
+                    icon: Icon(Icons.calendar_month_rounded,
+                        color: theme.colorScheme.primary),
+                    label: Text(
+                      '${_selected.year} 年 ${_selected.month} 月',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    onPressed: () async {
+                      final day = await pickCalendarDate(context, _selected);
+                      if (mounted && day != null) _selectDate(day);
                     },
                   ),
                 ),
-            ],
-          ),
+                IconButton(
+                  tooltip: '上一週',
+                  icon: const Icon(Icons.chevron_left),
+                  onPressed: () => _selectDate(_offset(_selected, -7)),
+                ),
+                IconButton(
+                  tooltip: '下一週',
+                  icon: const Icon(Icons.chevron_right),
+                  onPressed: () => _selectDate(_offset(_selected, 7)),
+                ),
+              ],
+            ),
+            GestureDetector(
+              onHorizontalDragEnd: (drag) {
+                final speed = drag.primaryVelocity ?? 0;
+                if (speed.abs() > 80) {
+                  _selectDate(_offset(_selected, speed < 0 ? 7 : -7));
+                }
+              },
+              child: Row(
+                children: [
+                  for (var i = 0; i < 7; i++)
+                    Expanded(
+                      child: Builder(
+                        builder: (context) {
+                          final day = _offset(start, i);
+                          final active = day == _selected;
+                          final color = active
+                              ? theme.colorScheme.onPrimaryContainer
+                              : theme.colorScheme.onSurface;
+                          return Semantics(
+                            button: true,
+                            selected: active,
+                            label: dateKey(day),
+                            onTap: () => _selectDate(day),
+                            excludeSemantics: true,
+                            child: Material(
+                              color: active
+                                  ? theme.colorScheme.primaryContainer
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(16),
+                              child: InkWell(
+                                key: ValueKey('day-${dateKey(day)}'),
+                                borderRadius: BorderRadius.circular(16),
+                                onTap: () => _selectDate(day),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                      vertical: 10),
+                                  child: Column(
+                                    children: [
+                                      Text(
+                                        _weekdays[i],
+                                        style: theme.textTheme.labelMedium
+                                            ?.copyWith(color: color),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        '${day.day}',
+                                        style: theme.textTheme.titleMedium
+                                            ?.copyWith(
+                                              color: color,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: ActionChip(
+                avatar: const Icon(Icons.today_rounded, size: 17),
+                label: const Text('回到今天'),
+                onPressed: () => _selectDate(DateTime.parse(_today)),
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: 10),
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: ActionChip(
-            label: const Text('今天'),
-            onPressed: () => _selectDate(DateTime.parse(_today)),
-          ),
-        ),
-      ],
+      ),
     );
   }
 
@@ -350,13 +368,30 @@ class _SnapHomeState extends State<SnapHome> with WidgetsBindingObserver {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       Padding(
-        padding: const EdgeInsets.only(top: 18, bottom: 8),
-        child: Text(title, style: Theme.of(context).textTheme.titleLarge),
+        padding: const EdgeInsets.only(top: 16, bottom: 9, left: 2, right: 2),
+        child: Row(children: [
+          Expanded(child: Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800))),
+          if (items.isNotEmpty)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.primaryContainer,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text('${items.length}', style: Theme.of(context).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700)),
+            ),
+        ]),
       ),
       if (items.isEmpty)
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          child: Text(empty),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 19),
+            child: Row(children: [
+              Icon(Icons.check_circle_outline_rounded, color: Theme.of(context).colorScheme.primary),
+              const SizedBox(width: 12),
+              Expanded(child: Text(empty, style: Theme.of(context).textTheme.bodyMedium)),
+            ]),
+          ),
         ),
       for (final item in items)
         _ItemTile(
@@ -457,6 +492,7 @@ class _SnapHomeState extends State<SnapHome> with WidgetsBindingObserver {
               ),
         title: Text(
           _selectedIds.isEmpty ? _tabs[_tab] : '已選 ${_selectedIds.length} 筆',
+          style: const TextStyle(fontWeight: FontWeight.w800, letterSpacing: .2),
         ),
         actions: [
           if (_selectedIds.isNotEmpty)
@@ -498,6 +534,9 @@ class _SnapHomeState extends State<SnapHome> with WidgetsBindingObserver {
             )
           : null,
       bottomNavigationBar: NavigationBar(
+        backgroundColor: Colors.white,
+        indicatorColor: Theme.of(context).colorScheme.primaryContainer,
+        elevation: 0,
         selectedIndex: _tab,
         onDestinationSelected: (index) {
           if (index != _tab) _selectedIds.clear();
@@ -558,34 +597,63 @@ class _ItemTile extends StatelessWidget {
     final detail = _detail;
     final isChecked = checked;
     final tap = onTap;
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      selected: checked == true,
-      selectedTileColor: Theme.of(context).colorScheme.secondaryContainer,
-      leading: isChecked != null
-          ? Checkbox(
-              semanticLabel: '選取 ${item.title}',
-              value: isChecked,
-              onChanged: tap == null ? null : (_) => tap(),
-            )
-          : Icon(switch (item.kind) {
-              ItemKind.memo => Icons.notes,
-              ItemKind.event =>
-                item.isCompleted ? Icons.event_available : Icons.event_outlined,
-            }),
-      title: Text(
-        item.title,
-        style: TextStyle(
-          decoration: item.isCompleted ? TextDecoration.lineThrough : null,
+    final colors = Theme.of(context).colorScheme;
+    return Card(
+      color: checked == true ? colors.primaryContainer.withValues(alpha: .55) : null,
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        leading: isChecked != null
+            ? Checkbox(
+                semanticLabel: '選取 ${item.title}',
+                value: isChecked,
+                onChanged: tap == null ? null : (_) => tap(),
+              )
+            : Container(
+                width: 43,
+                height: 43,
+                decoration: BoxDecoration(
+                  color: item.kind == ItemKind.memo
+                      ? colors.secondaryContainer
+                      : colors.primaryContainer,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(
+                  switch (item.kind) {
+                    ItemKind.memo => Icons.sticky_note_2_rounded,
+                    ItemKind.event => item.isCompleted
+                        ? Icons.task_alt_rounded
+                        : Icons.event_note_rounded,
+                  },
+                  color: item.kind == ItemKind.memo
+                      ? colors.onSecondaryContainer
+                      : colors.primary,
+                  size: 21,
+                ),
+              ),
+        title: Text(
+          item.title,
+          style: Theme.of(context).textTheme.titleSmall?.copyWith(
+            fontWeight: FontWeight.w700,
+            decoration: item.isCompleted ? TextDecoration.lineThrough : null,
+          ),
         ),
+        subtitle: Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Text(
+            [item.kind.label, if (detail.isNotEmpty) detail].join('  ·  '),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: colors.onSurfaceVariant,
+              height: 1.4,
+            ),
+          ),
+        ),
+        trailing: const Icon(Icons.chevron_right_rounded, size: 20),
+        onTap: onTap,
+        onLongPress: onLongPress,
       ),
-      subtitle: Text(
-        [item.kind.label, if (detail.isNotEmpty) detail].join(' · '),
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
-      ),
-      onTap: onTap,
-      onLongPress: onLongPress,
     );
   }
 }
