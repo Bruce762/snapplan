@@ -256,7 +256,7 @@ class _SettingsPanelState extends State<SettingsPanel> {
           Text('個人 OpenAI API 金鑰', style: titleStyle),
           const SizedBox(height: 8),
           const Text('整理圖片時會將辨識或校正後的文字送往 OpenAI，並使用你的專案額度。圖片留在手機上。'),
-          if (_stateHasKey != true) Column(
+          if (_stateVerifyingKey != true && _stateHasKey != true) Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const SizedBox(height: 16),
@@ -296,7 +296,7 @@ class _SettingsPanelState extends State<SettingsPanel> {
               ),
             ],
           ),
-          if (_stateHasKey == true) Column(
+          if (_stateVerifyingKey != true && _stateHasKey == true) Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const SizedBox(height: 16),
@@ -321,7 +321,9 @@ class _SettingsPanelState extends State<SettingsPanel> {
               ),
             ],
           ),
-          if (_stateVerifyingKey) const LinearProgressIndicator(),
+          if (_stateVerifyingKey) Center(
+            child: CircularProgressIndicator(),
+          )
         ],
       ),
     );

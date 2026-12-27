@@ -351,48 +351,58 @@ class ProposalService {
     String? optional(String name) {
       final value = item[name];
       if (value == null) return null;
-      if (value is! String || value.trim().isEmpty) {
-        throw const FormatException();
-      }
-      return value.trim();
+      if (value is! String) throw const FormatException();
+      final text = value.trim();
+      return text.isEmpty ? null : text;
     }
 
     final dateText = optional('date_text');
     final date = optional('due_date');
     final time = optional('due_time');
     final hint = optional('time_hint');
-    if (time != null && !isValidTime(time)) throw const FormatException();
-    final position = _sourcePosition(source, text);
-    final selected =
-        dateText != null &&
-            _containsQuote(source, dateText) &&
-            _containsQuote(text, dateText)
-        ? dateText
-        : null;
-    final evidence = kind == ItemKind.event && position != null
-        ? _dateEvidence(source, text, selected, baseDate, currentTime, position)
-        : (text: null, day: null);
-    final clockSource = selected ?? (evidence.text == null ? source : '');
+    // if (time != null && !isValidTime(time)) throw const FormatException();
+    // final position = _sourcePosition(source, text);
+    // final selected =
+    //     dateText != null &&
+    //         _containsQuote(source, dateText) &&
+    //         _containsQuote(text, dateText)
+    //     ? dateText
+    //     : null;
+    // final evidence = kind == ItemKind.event && position != null
+    //     ? _dateEvidence(source, text, selected, baseDate, currentTime, position)
+    //     : (text: null, day: null);
+    // final clockSource = selected ?? (evidence.text == null ? source : '');
+    // return Proposal(
+    //   kind: kind,
+    //   title: title.trim(),
+    //   sourceText: source.trim(),
+    //   dateText: evidence.text,
+    //   dueDate: selected != null && date == evidence.day ? evidence.day : null,
+    //   dueTime:
+    //       kind == ItemKind.event &&
+    //           position != null &&
+    //           time != null &&
+    //           _matchesClock(clockSource, time)
+    //       ? time
+    //       : null,
+    //   timeHint:
+    //       kind == ItemKind.event &&
+    //           position != null &&
+    //           hint != null &&
+    //           _compact(source).contains(_compact(hint))
+    //       ? hint
+    //       : null,
+    // );
+    final isEvent = kind == ItemKind.event;
+
     return Proposal(
       kind: kind,
       title: title.trim(),
       sourceText: source.trim(),
-      dateText: evidence.text,
-      dueDate: selected != null && date == evidence.day ? evidence.day : null,
-      dueTime:
-          kind == ItemKind.event &&
-              position != null &&
-              time != null &&
-              _matchesClock(clockSource, time)
-          ? time
-          : null,
-      timeHint:
-          kind == ItemKind.event &&
-              position != null &&
-              hint != null &&
-              _compact(source).contains(_compact(hint))
-          ? hint
-          : null,
+      dateText: dateText,
+      dueDate: isEvent && date != null && isValidDate(date) ? date : null,
+      dueTime: isEvent && time != null && isValidTime(time) ? time : null,
+      timeHint: isEvent ? hint : null,
     );
   }
 }
