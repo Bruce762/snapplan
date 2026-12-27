@@ -49,7 +49,6 @@ class ProposalService {
 
   final ProposalPost post;
   final DateTime Function() now;
-  static final _endpoint = Uri.https('api.openai.com', '/v1/responses');
   static const _debugJson = JsonEncoder.withIndent('  ');
   static const _fields = {
     'kind': {
@@ -72,20 +71,60 @@ class ProposalService {
     },
   };
 
+  Future<List<String>> getModels({
+    String apiDomain = "api.openai.com",
+    required String apiKey,
+    bool useHttp = false
+  }) async {
+    final endpointUri = useHttp ? Uri.http(apiDomain, '/v1/models') : Uri.https(apiDomain, '/v1/models');
+    final timeout = Duration(seconds: 10);
+    final client = HttpClient()..connectionTimeout = timeout;
+
+    debugPrint(endpointUri.toString());
+
+    try {
+      final request = await client.getUrl(endpointUri).timeout(timeout);
+      if (apiKey.isNotEmpty) {
+        request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $apiKey');
+      }
+      final response = await request.close().timeout(timeout);
+      if (response.statusCode != 200) {
+        throw HttpException('HTTP ${response.statusCode}', uri: endpointUri);
+      }
+
+      final body = await response.transform(utf8.decoder).join().timeout(timeout);
+      final json = jsonDecode(body);
+
+      if (json case {'data': final List data}) {
+        return [
+          for (final item in data)
+            if (item case {'id': final String id}) id,
+        ]..sort();
+      }
+      throw const FormatException('Invalid server response.');
+    } finally {
+      client.close(force: true);
+    }
+  }
+
   Future<List<Proposal>> propose({
     required String text,
+    required String model,
     required String apiKey,
+    String? apiDomain = "api.openai.com",
     DateTime? baseDate,
     List<OcrBlock> lines = const [],
     String? logContext,
   }) async {
+    debugPrint("DEBUG");
+    final endpointUri = Uri.http(apiDomain ?? "api.openai.com", '/v1/responses');
     if (text.trim().isEmpty) return [];
     if (apiKey.trim().isEmpty) {
       throw const ProposalError('請先設定個人金鑰，或手動新增草稿。');
     }
     final currentTime = now();
     final payload = <String, Object?>{
-      'model': 'gpt-6.2-sol',
+      'model': model,
       'store': false,
       'instructions':
           '閱讀整頁 OCR。輸入可為純文字，或包含 text 與 lines 的 JSON。lines 記錄各文字行和原始座標。'
@@ -145,7 +184,7 @@ class ProposalService {
           },
         },
       ],
-      'tool_choice': {'type': 'function', 'name': 'propose_items'},
+      'tool_choice': 'required',
       'parallel_tool_calls': false,
     };
 
@@ -156,11 +195,11 @@ class ProposalService {
     try {
       if (logImportDetails) {
         debugPrint(
-          '$tag 送出請求 POST $_endpoint\n'
+          '$tag 送出請求 POST $endpointUri\n'
           '${_debugJson.convert(payload)}',
         );
       }
-      final response = await post(_endpoint, apiKey.trim(), payload);
+      final response = await post(endpointUri, apiKey.trim(), payload);
       if (logImportDetails) {
         debugPrint(
           '$tag 收到 HTTP ${response.status}（${stopwatch.elapsedMilliseconds} ms）',
@@ -225,7 +264,7 @@ class ProposalService {
     }
 
     try {
-      return await send().timeout(const Duration(seconds: 60));
+      return await send();
     } finally {
       client.close(force: true);
     }
@@ -407,10 +446,13 @@ String _asciiDigits(String value) => value.replaceAllMapped(
 String _compact(String value) =>
     _asciiDigits(value).replaceAll(RegExp(r'\s+'), '');
 
-String _dateInput(String value) =>
-    _asciiDigits(value)
-        .replaceAll(RegExp(r'\s+'), ' ')
-        .replaceAll(RegExp(r'(?<![0-9]) | (?![0-9])'), '');
+String _dateInput(String value) => _asciiDigits(value)
+    .replaceAll(RegExp(r'\s+'), ' ')
+    .replaceAll(RegExp(r'(?<![0-9]) | (?![0-9])'), '')
+    .replaceAllMapped(
+      RegExp(r'(\d{4}[./-]\d{1,2}[./-]\d{1,2})(?=\d{2}[:：]\d{2})'),
+      (m) => '${m[1]} ',
+    );
 
 final _explicitClock = RegExp(
   r'(?<![0-9])(凌晨|早上|上午|中午|下午|傍晚|晚上)?'

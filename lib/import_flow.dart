@@ -13,6 +13,8 @@ class ImportFlowPage extends StatefulWidget {
     super.key,
     required this.imagePath,
     required this.readApiKey,
+    required this.readApiDomain,
+    required this.readApiModel,
     required this.onSettings,
     required this.saveItems,
     this.defaultReminderLead,
@@ -29,7 +31,8 @@ class ImportFlowPage extends StatefulWidget {
   final Future<OcrDocument> Function(String) recognize;
   final ProposalService proposals;
   final String source;
-
+  final String? Function() readApiDomain;
+  final String? Function() readApiModel;
   @override
   State<ImportFlowPage> createState() => _ImportFlowPageState();
 }
@@ -224,10 +227,13 @@ class _ImportFlowPageState extends State<ImportFlowPage> {
         });
         return;
       }
+      debugPrint(widget.readApiModel());
       final stopwatch = Stopwatch()..start();
       final result = await widget.proposals.propose(
         text: _text.text,
         lines: _recognized?.lines ?? const [],
+        model: widget.readApiModel()!,
+        apiDomain: widget.readApiDomain(),
         apiKey: key,
         baseDate: _base,
         logContext: logContext,

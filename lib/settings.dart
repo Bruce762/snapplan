@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:snapplan/proposals.dart';
 
 import 'device_services.dart';
 
@@ -39,18 +40,24 @@ class AppPreferences extends ChangeNotifier {
     color = _read(AppColor.values, 'color', AppColor.teal);
     font = _read(AppFont.values, 'font', AppFont.medium);
     reminder = _read(ReminderLead.values, 'reminder', ReminderLead.off);
+    apiDomain = _readRaw('api_domain');
+    apiModel = _readRaw('api_model');
   }
 
   final SharedPreferences _storage;
   late AppColor color;
   late AppFont font;
   late ReminderLead reminder;
+  late String? apiDomain, apiModel;
 
   T _read<T extends Enum>(List<T> values, String key, T fallback) =>
       values.firstWhere(
         (v) => v.name == _storage.getString(key),
         orElse: () => fallback,
       );
+
+  String? _readRaw(String key, { String? fallback }) =>
+      _storage.getString(key) ?? fallback;
 
   Future<void> changeColor(AppColor value) async {
     await _storage.setString('color', value.name);
@@ -69,6 +76,18 @@ class AppPreferences extends ChangeNotifier {
     reminder = value;
     notifyListeners();
   }
+
+  Future<void> changeApiDomain(String value) async {
+    await _storage.setString('api_domain', value);
+    apiDomain = value;
+    notifyListeners();
+  }
+
+  Future<void> changeApiModel(String value) async {
+    await _storage.setString('api_model', value);
+    apiModel = value;
+    notifyListeners();
+  }
 }
 
 class SettingsPanel extends StatefulWidget {
@@ -81,60 +100,32 @@ class SettingsPanel extends StatefulWidget {
 }
 
 class _SettingsPanelState extends State<SettingsPanel> {
-  final _input = TextEditingController();
-  bool? _hasKey;
-  bool _busy = false;
-  String? _status;
+  final _inputAIApiKey = TextEditingController();
+  final _inputAIApiDomain = TextEditingController();
+
+  bool _stateVerifyingKey = false;
+  bool _stateHasKey = false;
+  final List<String> _models = [];
 
   @override
   void initState() {
     super.initState();
-    _loadKeyStatus();
-  }
 
-  Future<void> _loadKeyStatus() async {
-    try {
-      final key = await widget.device.readApiKey();
-      if (mounted) setState(() => _hasKey = key?.isNotEmpty == true);
-    } catch (_) {
-      if (mounted) setState(() => _status = '無法讀取金鑰，請再試一次。');
-    }
+    () async {
+      String? apiKey = await widget.device.readApiKey();
+      String? apiDomain = widget.prefs.apiDomain;
+      setState(() => _stateHasKey = apiKey != null && apiDomain != null);
+      if (_stateHasKey) {
+        await _getAvailModels(apiDomain: apiDomain!, apiKey: apiKey!);
+      }
+    }();
   }
 
   @override
   void dispose() {
-    _input.dispose();
+    _inputAIApiKey.dispose();
+    _inputAIApiDomain.dispose();
     super.dispose();
-  }
-
-  Future<void> _keyAction(
-    Future<void> Function() action,
-    String success,
-  ) async {
-    if (_busy) return;
-    FocusScope.of(context).unfocus();
-    setState(() {
-      _busy = true;
-      _status = null;
-    });
-    try {
-      await action();
-      if (!mounted) return;
-      _input.clear();
-      await _loadKeyStatus();
-      if (mounted) setState(() => _status = success);
-    } catch (error) {
-      // Only show fixed user-facing messages from the connection service.
-      if (mounted) {
-        setState(
-          () => _status = error is FormatException
-              ? error.message
-              : '操作失敗，請確認網路、個人金鑰與專案額度後再試。',
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
   }
 
   Future<void> _changeReminder(ReminderLead? value) async {
@@ -153,6 +144,64 @@ class _SettingsPanelState extends State<SettingsPanel> {
         ScaffoldMessenger.of(context)
             .showSnackBar(const SnackBar(content: Text('無法啟用通知，請稍後到手機設定確認。')));
       }
+    }
+  }
+
+  Future<bool> _getAvailModels({
+    required String apiDomain,
+    required String apiKey,
+  }) async {
+    try {
+      setState(() => _stateVerifyingKey = true);
+
+      List<String> models = await const ProposalService().getModels(
+        apiKey: apiKey,
+        apiDomain: apiDomain,
+        useHttp: true
+      );
+      _models.clear();
+      _models.addAll(models);
+      return true;
+    }
+    catch (e, stackTrace) {
+      debugPrintStack(stackTrace: stackTrace, label: "_getAvailModels");
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('無法驗證 API 金鑰。')));
+      }
+      return false;
+    }
+    finally {
+      setState(() => _stateVerifyingKey = false);
+    }
+  }
+
+  Future<void> _confirmDelete() async {
+    bool? deleteOk = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('刪除金鑰？'),
+          content: const Text('刪除後需要重新輸入才能使用。'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('取消'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: Theme.of(dialogContext).colorScheme.error,
+                foregroundColor: Theme.of(dialogContext).colorScheme.onError,
+              ),
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('刪除'),
+            ),
+          ],
+        );
+      }
+    );
+    if (deleteOk == true) {
+      widget.device.deleteApiKey();
+      setState(() => _stateHasKey = false);
     }
   }
 
@@ -207,56 +256,72 @@ class _SettingsPanelState extends State<SettingsPanel> {
           Text('個人 OpenAI API 金鑰', style: titleStyle),
           const SizedBox(height: 8),
           const Text('整理圖片時會將辨識或校正後的文字送往 OpenAI，並使用你的專案額度。圖片留在手機上。'),
-          const SizedBox(height: 12),
-          if (_hasKey != null) Text(_hasKey! ? '已設定金鑰' : '尚未設定金鑰'),
-          const SizedBox(height: 8),
-          TextField(
-            controller: _input,
-            enabled: !_busy,
-            obscureText: true,
-            enableSuggestions: false,
-            autocorrect: false,
-            decoration: InputDecoration(
-              labelText: _hasKey == true ? '輸入新金鑰以替換' : '輸入 API 金鑰',
-              border: const OutlineInputBorder(),
-            ),
-          ),
-          Wrap(
-            spacing: 8,
+          if (_stateHasKey != true) Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              const SizedBox(height: 16),
+              TextField(
+                controller: _inputAIApiDomain,
+                enabled: !_stateVerifyingKey,
+                decoration: InputDecoration(
+                  labelText: 'API 網域',
+                  border: const OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _inputAIApiKey,
+                enabled: !_stateVerifyingKey,
+                obscureText: true,
+                enableSuggestions: false,
+                autocorrect: false,
+                decoration: InputDecoration(
+                  labelText: 'API 金鑰',
+                  border: const OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 16),
               FilledButton.tonal(
-                onPressed: _busy
-                    ? null
-                    : () {
-                        final key = _input.text.trim();
-                        if (key.isEmpty) {
-                          setState(() => _status = '請先輸入金鑰。');
-                          return;
-                        }
-                        _keyAction(
-                          () => widget.device.writeApiKey(key),
-                          '已儲存金鑰。',
-                        );
-                      },
-                child: Text(_hasKey == true ? '替換金鑰' : '儲存金鑰'),
+                onPressed: () async {
+                  if (_inputAIApiDomain.text == "") {
+                    _inputAIApiDomain.text = "api.openai.com";
+                  }
+                  if (await _getAvailModels(apiDomain: _inputAIApiDomain.text, apiKey: _inputAIApiKey.text)) {
+                    widget.prefs.changeApiDomain(_inputAIApiDomain.text);
+                    widget.device.writeApiKey(_inputAIApiKey.text);
+                    setState(() => _stateHasKey = true);
+                  }
+                },
+                child: Text('儲存金鑰'),
               ),
-              TextButton(
-                onPressed: _hasKey == true && !_busy
-                    ? () => _keyAction(widget.device.testApiKey, '連線成功。')
-                    : null,
-                child: const Text('測試連線'),
+            ],
+          ),
+          if (_stateHasKey == true) Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SizedBox(height: 16),
+              DropdownMenu(
+                expandedInsets: EdgeInsets.zero,
+                dropdownMenuEntries: _models.map<DropdownMenuEntry<String>>((String item) {
+                  return DropdownMenuEntry<String>(
+                    value: item,
+                    label: item,
+                  );
+                }).toList(),
+                onSelected: (value) => widget.prefs.changeApiModel(value!),
               ),
-              TextButton(
-                onPressed: _hasKey == true && !_busy
-                    ? () => _keyAction(widget.device.deleteApiKey, '已刪除金鑰。')
-                    : null,
+              const SizedBox(height: 8),
+              OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: Theme.of(context).colorScheme.error,
+                  side: BorderSide(color: Theme.of(context).colorScheme.error),
+                ),
+                onPressed: _confirmDelete,
                 child: const Text('刪除金鑰'),
               ),
             ],
           ),
-          if (_busy) const LinearProgressIndicator(),
-          if (_status != null)
-            Semantics(liveRegion: true, child: Text(_status!)),
+          if (_stateVerifyingKey) const LinearProgressIndicator(),
         ],
       ),
     );

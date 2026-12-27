@@ -12,16 +12,20 @@ import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 import 'items.dart';
-import 'proposals.dart';
 
 class DeviceServices with WidgetsBindingObserver {
   bool get _isIOS => defaultTargetPlatform == TargetPlatform.iOS;
   bool get _isAndroid => defaultTargetPlatform == TargetPlatform.android;
 
   static const _keyName = 'personal_openai_key';
+  static const _domainName = 'personal_openai_domain';
   static const _storage = FlutterSecureStorage(
     iOptions: IOSOptions(
       accessibility: KeychainAccessibility.unlocked_this_device,
+    ),
+    aOptions: AndroidOptions.biometric(
+      enforceBiometrics: false,
+      biometricType: AndroidBiometricType.biometricOrDeviceCredential,
     ),
   );
   static const _share = MethodChannel('snapplan/shared_images');
@@ -39,17 +43,10 @@ class DeviceServices with WidgetsBindingObserver {
       _storage.write(key: _keyName, value: key.trim());
   Future<void> deleteApiKey() => _storage.delete(key: _keyName);
 
-  Future<void> testApiKey() async {
-    try {
-      await const ProposalService().propose(
-        text: '備忘：這是 SnapPlan 的連線測試。',
-        apiKey: await readApiKey() ?? '',
-        baseDate: DateTime.now(),
-      );
-    } on ProposalError catch (e) {
-      throw FormatException(e.message);
-    }
-  }
+  Future<String?> readApiDomain() => _storage.read(key: _domainName);
+  Future<void> writeApiDomain(String key) =>
+      _storage.write(key: _domainName, value: key.trim());
+  Future<void> deleteApiDomain() => _storage.delete(key: _domainName);
 
   Future<String?> pickImage({required bool camera}) async {
     final image = await _picker.pickImage(

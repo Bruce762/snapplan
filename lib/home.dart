@@ -136,6 +136,8 @@ class _SnapHomeState extends State<SnapHome> with WidgetsBindingObserver {
                 imagePath: image.path,
                 source: image.source,
                 readApiKey: widget.device.readApiKey,
+                readApiDomain: () => widget.prefs.apiDomain,
+                readApiModel: () => widget.prefs.apiModel,
                 onSettings: () => Navigator.of(context).push<void>(
                   MaterialPageRoute(
                     builder: (_) => Scaffold(
