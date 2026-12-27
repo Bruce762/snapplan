@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:snapplan/proposals.dart';
@@ -113,6 +116,7 @@ class _SettingsPanelState extends State<SettingsPanel> {
 
     () async {
       String? apiKey = await widget.device.readApiKey();
+      if (!mounted) return;
       String? apiDomain = widget.prefs.apiDomain;
       setState(() => _stateHasKey = apiKey != null && apiDomain != null);
       if (_stateHasKey) {
@@ -155,23 +159,27 @@ class _SettingsPanelState extends State<SettingsPanel> {
       setState(() => _stateVerifyingKey = true);
 
       List<String> models = await const ProposalService().getModels(
-        apiKey: apiKey,
+        apiKey: apiKey.trim(),
         apiDomain: apiDomain,
-        useHttp: true
       );
       _models.clear();
       _models.addAll(models);
       return true;
-    }
-    catch (e, stackTrace) {
-      debugPrintStack(stackTrace: stackTrace, label: "_getAvailModels");
+    } catch (e) {
+      final message = switch (e) {
+        ProposalError() => e.message,
+        TimeoutException() => '驗證逾時，請檢查網路後重試。',
+        SocketException() => '無法連上 API 伺服器，請檢查網路與網域。',
+        HandshakeException() => '無法建立安全連線，請檢查伺服器憑證。',
+        FormatException() => '請檢查 API 網域及模型清單格式。',
+        _ => '無法驗證 API 金鑰。',
+      };
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('無法驗證 API 金鑰。')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
       }
       return false;
-    }
-    finally {
-      setState(() => _stateVerifyingKey = false);
+    } finally {
+      if (mounted) setState(() => _stateVerifyingKey = false);
     }
   }
 
@@ -283,12 +291,12 @@ class _SettingsPanelState extends State<SettingsPanel> {
               const SizedBox(height: 16),
               FilledButton.tonal(
                 onPressed: () async {
-                  if (_inputAIApiDomain.text == "") {
-                    _inputAIApiDomain.text = "api.openai.com";
-                  }
-                  if (await _getAvailModels(apiDomain: _inputAIApiDomain.text, apiKey: _inputAIApiKey.text)) {
-                    widget.prefs.changeApiDomain(_inputAIApiDomain.text);
-                    widget.device.writeApiKey(_inputAIApiKey.text);
+                  final domain = _inputAIApiDomain.text.trim();
+                  final apiDomain = domain.isEmpty ? 'api.openai.com' : domain;
+                  final apiKey = _inputAIApiKey.text.trim();
+                  if (await _getAvailModels(apiDomain: apiDomain, apiKey: apiKey) && mounted) {
+                    widget.prefs.changeApiDomain(apiDomain);
+                    widget.device.writeApiKey(apiKey);
                     setState(() => _stateHasKey = true);
                   }
                 },

@@ -71,12 +71,22 @@ class ProposalService {
     },
   };
 
+  static Uri apiEndpoint(String? domain, String path) {
+    final input = domain?.trim() ?? '';
+    final authority = input.isEmpty ? 'api.openai.com' : input;
+    final secure = Uri.https(authority, path);
+    if (secure.host == 'api.openai.com' || secure.host == 'api.openai.com.') {
+      return secure;
+    }
+    // Existing local servers use HTTP, including custom ports.
+    return Uri.http(authority, path);
+  }
+
   Future<List<String>> getModels({
-    String apiDomain = "api.openai.com",
+    required String apiDomain,
     required String apiKey,
-    bool useHttp = false
   }) async {
-    final endpointUri = useHttp ? Uri.http(apiDomain, '/v1/models') : Uri.https(apiDomain, '/v1/models');
+    final endpointUri = apiEndpoint(apiDomain, '/v1/models');
     final timeout = Duration(seconds: 10);
     final client = HttpClient()..connectionTimeout = timeout;
 
@@ -89,7 +99,12 @@ class ProposalService {
       }
       final response = await request.close().timeout(timeout);
       if (response.statusCode != 200) {
-        throw HttpException('HTTP ${response.statusCode}', uri: endpointUri);
+        throw ProposalError(switch (response.statusCode) {
+          401 => 'API 金鑰驗證失敗（HTTP 401），請檢查金鑰。',
+          403 => '沒有讀取模型清單的權限（HTTP 403）。',
+          429 => '請求過多或額度不足（HTTP 429）。',
+          _ => '無法取得模型清單（HTTP ${response.statusCode}）。',
+        });
       }
 
       final body = await response.transform(utf8.decoder).join().timeout(timeout);
@@ -111,13 +126,12 @@ class ProposalService {
     required String text,
     required String model,
     required String apiKey,
-    String? apiDomain = "api.openai.com",
+    String? apiDomain,
     DateTime? baseDate,
     List<OcrBlock> lines = const [],
     String? logContext,
   }) async {
-    debugPrint("DEBUG");
-    final endpointUri = Uri.http(apiDomain ?? "api.openai.com", '/v1/responses');
+    final endpointUri = apiEndpoint(apiDomain, '/v1/responses');
     if (text.trim().isEmpty) return [];
     if (apiKey.trim().isEmpty) {
       throw const ProposalError('請先設定個人金鑰，或手動新增草稿。');
