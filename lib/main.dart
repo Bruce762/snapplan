@@ -32,7 +32,27 @@ class MyApp extends StatelessWidget {
       locale: const Locale('zh', 'TW'),
       supportedLocales: const [Locale('zh', 'TW')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      theme: ThemeData(colorSchemeSeed: prefs.color.seed, useMaterial3: true),
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: prefs.color.seed,
+          surface: const Color(0xfff7f8f5),
+        ),
+        scaffoldBackgroundColor: const Color(0xfff7f8f5),
+        useMaterial3: true,
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Color(0xfff7f8f5),
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          centerTitle: false,
+        ),
+        cardTheme: CardThemeData(
+          color: Colors.white,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          margin: const EdgeInsets.only(bottom: 9),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        ),
+      ),
       darkTheme: ThemeData(
         colorSchemeSeed: prefs.color.seed,
         brightness: Brightness.dark,
