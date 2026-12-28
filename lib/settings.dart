@@ -80,14 +80,24 @@ class AppPreferences extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> changeApiDomain(String value) async {
-    await _storage.setString('api_domain', value);
+  Future<void> changeApiDomain(String? value) async {
+    if (value == null) {
+      _storage.remove('api_domain');
+    }
+    else {
+      await _storage.setString('api_domain', value);
+    }
     apiDomain = value;
     notifyListeners();
   }
 
-  Future<void> changeApiModel(String value) async {
-    await _storage.setString('api_model', value);
+  Future<void> changeApiModel(String? value) async {
+    if (value == null) {
+      _storage.remove('api_model');
+    }
+    else {
+      await _storage.setString('api_model', value);
+    }
     apiModel = value;
     notifyListeners();
   }
@@ -164,6 +174,9 @@ class _SettingsPanelState extends State<SettingsPanel> {
       );
       _models.clear();
       _models.addAll(models);
+      if (_models.isNotEmpty && !_models.contains(widget.prefs.apiModel)) {
+        await widget.prefs.changeApiModel(_models.first);
+      }
       return true;
     } catch (e) {
       final message = switch (e) {
@@ -209,6 +222,8 @@ class _SettingsPanelState extends State<SettingsPanel> {
     );
     if (deleteOk == true) {
       widget.device.deleteApiKey();
+      widget.prefs.changeApiDomain(null);
+      widget.prefs.changeApiModel(null);
       setState(() => _stateHasKey = false);
     }
   }
@@ -317,6 +332,7 @@ class _SettingsPanelState extends State<SettingsPanel> {
                   );
                 }).toList(),
                 onSelected: (value) => widget.prefs.changeApiModel(value!),
+                initialSelection: prefs.apiModel,
               ),
               const SizedBox(height: 8),
               OutlinedButton(

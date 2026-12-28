@@ -90,8 +90,6 @@ class ProposalService {
     final timeout = Duration(seconds: 10);
     final client = HttpClient()..connectionTimeout = timeout;
 
-    debugPrint(endpointUri.toString());
-
     try {
       final request = await client.getUrl(endpointUri).timeout(timeout);
       if (apiKey.isNotEmpty) {
